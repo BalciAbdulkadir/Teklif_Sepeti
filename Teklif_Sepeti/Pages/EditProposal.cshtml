@@ -1,0 +1,19 @@
+@page "{id:int}"
+@model Teklif_Sepeti.Pages.EditProposalModel
+@{
+    ViewData["Title"] = "Teklifi Düzenle";
+    ViewData["FormTitle"] = $"Teklifi Düzenle: {Model.ProposalNumber}";
+    ViewData["SubmitText"] = "Değişiklikleri Kaydet";
+    ViewData["CancelUrl"] = Url.Page("/ProposalDetails", new { id = RouteData.Values["id"] });
+}
+
+<div class="container mt-4">
+    <form method="post" id="proposalForm">
+        <partial name="_ProposalForm" for="Proposal" />
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/proposal-form.js" asp-append-version="true"></script>
+}

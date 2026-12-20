@@ -21,7 +21,7 @@ namespace Teklif_Sepeti.Services
         public Task SendEmailAsync(string email, string subject, string htmlMessage)
             => SendEmailAsync(email, subject, htmlMessage, attachment: null);
 
-        public async Task SendEmailAsync(string email, string subject, string htmlMessage, EmailAttachment? attachment)
+        public virtual async Task SendEmailAsync(string email, string subject, string htmlMessage, EmailAttachment? attachment)
         {
             if (!_smtpSettings.IsConfigured)
             {

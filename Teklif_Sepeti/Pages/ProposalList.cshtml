@@ -1,24 +1,46 @@
-﻿@page
+@page
 @model Teklif_Sepeti.Pages.ProposalListModel
+@using Teklif_Sepeti.Models
+@using Teklif_Sepeti.Services
 @{
     ViewData["Title"] = "Tüm Tekliflerim";
+    var filtered = !string.IsNullOrWhiteSpace(Model.Q) || Model.Status != null;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1>@ViewData["Title"]</h1>
-    <a asp-page="/CreateProposal" class="btn btn-primary">
-        + Yeni Teklif Oluştur
-    </a>
+    <a asp-page="/CreateProposal" class="btn btn-primary">+ Yeni Teklif Oluştur</a>
 </div>
 
 @if (!string.IsNullOrEmpty(Model.StatusMessage))
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         @Model.StatusMessage
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>
 }
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Müşteri adı, e-posta veya teklif no ara..." aria-label="Ara" />
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select" aria-label="Durum">
+            <option value="">Tüm durumlar</option>
+            @foreach (var status in Enum.GetValues<ProposalStatus>())
+            {
+                <option value="@status" selected="@(Model.Status == status)">@status.ToDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filtrele</button>
+        @if (filtered)
+        {
+            <a asp-page="/ProposalList" class="btn btn-outline-secondary">Temizle</a>
+        }
+    </div>
+</form>
 
 @if (Model.Proposals.Any())
 {
@@ -28,38 +50,35 @@
                 <thead class="table-light">
                     <tr>
                         <th>Teklif No</th>
-                        <th>Müşteri Adı</th>
-                        <th>Düzenlenme Tarihi</th>
-                        <th>Genel Toplam</th>
+                        <th>Müşteri</th>
+                        <th>Tarih</th>
+                        <th>Geçerlilik</th>
+                        <th>Durum</th>
+                        <th class="text-end">Genel Toplam</th>
                         <th class="text-end">İşlemler</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var item in Model.Proposals)
                     {
+                        var badge = item.Badge();
                         <tr>
-                            <td>@Html.DisplayFor(modelItem => item.ProposalNumber)</td>
-                            <td>@Html.DisplayFor(modelItem => item.CustomerName)</td>
-                            <td>@item.IssueDate.ToShortDateString()</td>
-                            <td>@item.TotalGrandTotal.ToString("C")</td>
-                            <td class="text-end">
-
-                                <a asp-page="/ProposalDetails" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
-                                    Detaylar
-                                </a>
-
+                            <td><a asp-page="/ProposalDetails" asp-route-id="@item.Id">@item.ProposalNumber</a></td>
+                            <td>@item.CustomerName</td>
+                            <td>@item.IssueDate.ToString("dd.MM.yyyy")</td>
+                            <td>@item.ExpiryDate.ToString("dd.MM.yyyy")</td>
+                            <td><span class="badge @badge.Css">@badge.Text</span></td>
+                            <td class="text-end">@item.TotalGrandTotal.ToString("C")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-page="/ProposalDetails" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                                <a asp-page="/EditProposal" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
                                 <form asp-page="/ProposalDetails" asp-page-handler="DownloadPdf" asp-route-id="@item.Id" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-outline-success">
-                                        PDF
-                                    </button>
+                                    <button type="submit" class="btn btn-sm btn-outline-success">PDF</button>
                                 </form>
-
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Bu teklifi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        Sil
-                                    </button>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" asp-route-q="@Model.Q" asp-route-status="@Model.Status" asp-route-p="@Model.PageNumber"
+                                      class="d-inline" onsubmit="return confirm('Bu teklifi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                                 </form>
-
                             </td>
                         </tr>
                     }
@@ -67,6 +86,25 @@
             </table>
         </div>
     </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="mt-3" aria-label="Sayfalar">
+            <ul class="pagination justify-content-center">
+                @for (var i = 1; i <= Model.TotalPages; i++)
+                {
+                    <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                        <a class="page-link" asp-page="/ProposalList" asp-route-q="@Model.Q" asp-route-status="@Model.Status" asp-route-p="@i">@i</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+    <p class="text-muted small text-center">Toplam @Model.TotalCount teklif</p>
+}
+else if (filtered)
+{
+    <div class="alert alert-warning">Aramanıza uyan teklif bulunamadı.</div>
 }
 else
 {

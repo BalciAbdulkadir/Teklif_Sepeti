@@ -307,6 +307,12 @@ namespace Teklif_Sepeti.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SentDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("TotalDiscountAmount")
                         .HasColumnType("TEXT");
 
@@ -320,6 +326,9 @@ namespace Teklif_Sepeti.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("TotalVATAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

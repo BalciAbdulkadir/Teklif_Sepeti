@@ -12,6 +12,18 @@ namespace Teklif_Sepeti.Models
         FixedAmount
     }
 
+    public enum ProposalStatus
+    {
+        [Display(Name = "Taslak")]
+        Draft = 0,
+        [Display(Name = "Gönderildi")]
+        Sent = 1,
+        [Display(Name = "Kabul Edildi")]
+        Accepted = 2,
+        [Display(Name = "Reddedildi")]
+        Rejected = 3
+    }
+
     public class Proposal : IValidatableObject
     {
         public int Id { get; set; }
@@ -46,6 +58,24 @@ namespace Teklif_Sepeti.Models
         [Display(Name = "Notlar")]
         [StringLength(4000)]
         public string? Notes { get; set; }
+
+        // --- DURUM ---
+        [Display(Name = "Durum")]
+        [ValidateNever]
+        public ProposalStatus Status { get; set; } = ProposalStatus.Draft;
+
+        [Display(Name = "Gönderilme Tarihi")]
+        [ValidateNever]
+        public DateTime? SentDate { get; set; }
+
+        [Display(Name = "Son Güncelleme")]
+        [ValidateNever]
+        public DateTime? UpdatedAt { get; set; }
+
+        /// <summary>Kabul/red almamış ve geçerlilik tarihi geçmiş teklif.</summary>
+        [NotMapped]
+        public bool IsExpired =>
+            (Status == ProposalStatus.Draft || Status == ProposalStatus.Sent) && ExpiryDate.Date < DateTime.Today;
 
         // --- İSKONTO ALANLARI ---
         [Display(Name = "İskonto Tipi")]

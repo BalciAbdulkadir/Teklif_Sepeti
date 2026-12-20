@@ -38,12 +38,25 @@ Projenin bu ilk versiyonu aşağıdaki temel işlevleri sunmaktadır:
 
 Proje şu anda yukarıda listelenen MVP özelliklerini içeren, çalışır durumdadır. Kod tabanı GitHub'a yüklenmiştir.
 
-## 🚀 Gelecek Planları (Yeni Dallar ile Eklenecekler)
+## ✅ Sonradan Eklenenler
 
-* Kullanıcı Profili ve Şirket Bilgileri Yönetimi (PDF'e otomatik ekleme için). ✅
-* Gelişmiş İskonto Uygulama Mantığı.✅
-* Teklifleri Silme Fonksiyonu.✅
-* Müşteri Adresi için İl/İlçe seçimi gibi arayüz iyileştirmeleri.
+* Kullanıcı profili ve şirket bilgileri (PDF'e otomatik eklenir, vergi bilgileri dahil)
+* Gelişmiş iskonto (yüzde / sabit tutar). KDV iskontolu matrah üzerinden hesaplanır.
+* Kesirli miktar ve birim (2,5 saat, 12 m² …), oran bazında KDV dökümü
+* Teklif düzenleme, kopyalama ve silme
+* Teklif durumu (Taslak, Gönderildi, Kabul Edildi, Reddedildi) ve süresi dolan tekliflerin işaretlenmesi
+* Teklifi PDF ekiyle müşteriye e-postayla gönderme
+* Teklif listesinde arama, durum filtresi ve sayfalama
+* Önceki müşterilerden otomatik tamamlama
+* Ana sayfada özet panosu
+* Hesap ve verileri silme (KVKK)
+
+## 🚀 Gelecek Planları
+
+* Müşteri adresi için il/ilçe seçimi
+* Ürün/hizmet kataloğu (sık kullanılan kalemleri kaydetme)
+* Çoklu para birimi (USD, EUR)
+* Teklifin müşteri tarafından link üzerinden onaylanması
 
 ## 🛠️ Kurulum ve Çalıştırma (Geliştirme Ortamı)
 
