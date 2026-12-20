@@ -1,8 +1,17 @@
-﻿@page
+@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Gizlilik Politikası";
 }
 <h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<p>Teklif Sepeti, yalnızca hizmeti sunmak için gereken verileri saklar:</p>
+<ul>
+    <li>Hesap bilgileriniz (e-posta, şifrenizin özeti, telefon numaranız).</li>
+    <li>Profilinize girdiğiniz şirket bilgileri (unvan, adres, vergi bilgileri, IBAN, yetkili bilgileri).</li>
+    <li>Oluşturduğunuz teklifler ve bu tekliflerdeki müşteri bilgileri.</li>
+</ul>
+<p>
+    Bu veriler üçüncü kişilerle paylaşılmaz. Teklifler yalnızca onları oluşturan kullanıcı tarafından görülebilir.
+    Hesabınızı ve size ait tüm verileri (teklifler dahil) <a asp-area="Identity" asp-page="/Account/Manage/DeletePersonalData">Hesabı Sil</a> sayfasından kalıcı olarak silebilirsiniz.
+</p>

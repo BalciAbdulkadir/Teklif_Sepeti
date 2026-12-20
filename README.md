@@ -29,7 +29,7 @@ Projenin bu ilk versiyonu aşağıdaki temel işlevleri sunmaktadır:
 
 ## 💻 Teknoloji Yığını
 
-* **Backend:** C#, ASP.NET Core Razor Pages (.NET 8)
+* **Backend:** C#, ASP.NET Core Razor Pages (.NET 10 LTS)
 * **Veritabanı:** SQLite, Entity Framework Core
 * **Frontend:** HTML, CSS, Bootstrap 5, JavaScript
 * **PDF Üretimi:** QuestPDF
@@ -47,12 +47,17 @@ Proje şu anda yukarıda listelenen MVP özelliklerini içeren, çalışır duru
 
 ## 🛠️ Kurulum ve Çalıştırma (Geliştirme Ortamı)
 
-1.  [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)'nın kurulu olduğundan emin olun.
+1.  [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)'nın kurulu olduğundan emin olun.
 2.  Bu depoyu klonlayın: `git clone https://github.com/BalciAbdulkadir/Teklif_Sepeti.git`
-3.  Proje klasörüne gidin: `cd Teklif_Sepeti`
-4.  Veritabanını oluşturun/güncelleyin: `dotnet ef database update`
-5.  Uygulamayı çalıştırın: `dotnet run`
+3.  Proje klasörüne gidin: `cd Teklif_Sepeti/Teklif_Sepeti`
+4.  SMTP şifresini **User Secrets** ile tanımlayın (asla `appsettings.json`'a yazmayın):
+    `dotnet user-secrets set "SmtpSettings:Password" "<gmail-uygulama-şifresi>"`
+    Sunucuda ise `SmtpSettings__Password` ortam değişkenini kullanın.
+    Geliştirme ortamında şifre tanımlı değilse e-postalar gönderilmez, onay bağlantısı konsola yazılır.
+5.  Uygulamayı çalıştırın: `dotnet run` (veritabanı migration'ları açılışta otomatik uygulanır)
 6.  Tarayıcınızda açılan adrese gidin (genellikle `https://localhost:XXXX`).
+
+Testleri çalıştırmak için depo kök dizininde: `dotnet test`
 
 ## 📜 License
 

@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Identity; // Bunu ekliyoruz
-using Teklif_Sepeti.Models; // ApplicationUser için bunu ekliyoruz
-using System.Threading.Tasks; // Task için
+using Teklif_Sepeti.Models; // ApplicationUser iÃ§in bunu ekliyoruz
+using System.Threading.Tasks; // Task iÃ§in
 using Microsoft.AspNetCore.Authorization; // Bunu ekliyoruz
 
 namespace Teklif_Sepeti.Pages
 {
-    [Authorize] // Bu sayfa sadece giriş yapanlara
+    [Authorize] // Bu sayfa sadece giriÅŸ yapanlara
     public class IndexModel : PageModel
     {
         private readonly UserManager<ApplicationUser> _userManager;
@@ -17,22 +17,22 @@ namespace Teklif_Sepeti.Pages
             _userManager = userManager;
         }
 
-        // HTML tarafında kullanmak için bir property
+        // HTML tarafÄ±nda kullanmak iÃ§in bir property
         public ApplicationUser CurrentUser { get; set; }
 
         public async Task<IActionResult> OnGetAsync()
         {
-            // O an giriş yapmış olan kullanıcıyı ID'sine göre bul
+            // O an giriÅŸ yapmÄ±ÅŸ olan kullanÄ±cÄ±yÄ± ID'sine gÃ¶re bul
             var user = await _userManager.GetUserAsync(User);
 
             if (user == null)
             {
-                // Eğer bir sebepten kullanıcı bulunamazsa (normalde olmamalı)
-                // Hata yerine giriş sayfasına yönlendirelim
+                // EÄŸer bir sebepten kullanÄ±cÄ± bulunamazsa (normalde olmamalÄ±)
+                // Hata yerine giriÅŸ sayfasÄ±na yÃ¶nlendirelim
                 return Challenge();
             }
 
-            // Bulduğumuz kullanıcıyı HTML'de kullanabilmek için property'mize ata
+            // BulduÄŸumuz kullanÄ±cÄ±yÄ± HTML'de kullanabilmek iÃ§in property'mize ata
             CurrentUser = user;
             return Page();
         }

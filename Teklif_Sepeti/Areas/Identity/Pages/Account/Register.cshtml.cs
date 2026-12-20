@@ -1,4 +1,4 @@
-﻿#nullable disable
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -100,9 +100,18 @@ namespace Teklif_Sepeti.Areas.Identity.Pages.Account
                         protocol: Request.Scheme);
 
                     // E-POSTAYI GÖNDER
-                    await _emailSender.SendEmailAsync(Input.Email,
-                        "Teklif Sepeti - Hesabınızı Onaylayın",
-                        $"Lütfen hesabınızı onaylamak için <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>buraya tıklayın</a>.");
+                    // SMTP hatası kullanıcıya 500 olarak dönmesin: hesap oluştu, onay mailini sonra tekrar isteyebilir.
+                    try
+                    {
+                        await _emailSender.SendEmailAsync(Input.Email,
+                            "Teklif Sepeti - Hesabınızı Onaylayın",
+                            $"Lütfen hesabınızı onaylamak için <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>buraya tıklayın</a>.");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Onay e-postası gönderilemedi: {Email}", Input.Email);
+                        TempData["EmailError"] = "Hesabınız oluşturuldu ancak onay e-postası gönderilemedi. Biraz sonra 'Onay e-postasını tekrar gönder' bağlantısını kullanın.";
+                    }
 
                     if (_userManager.Options.SignIn.RequireConfirmedAccount)
                     {

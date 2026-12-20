@@ -1,0 +1,19 @@
+@page
+@model RegisterConfirmationModel
+@{
+    ViewData["Title"] = "Kayıt Onayı";
+}
+
+<h1>@ViewData["Title"]</h1>
+@if (TempData["EmailError"] is string emailError)
+{
+    <div class="alert alert-warning">@emailError</div>
+}
+else
+{
+    <p>
+        <strong>@Model.Email</strong> adresine bir onay e-postası gönderdik.
+        Hesabınızı kullanmaya başlamak için e-postadaki bağlantıya tıklayın.
+    </p>
+}
+<p>E-posta gelmediyse spam klasörünü kontrol edin veya <a asp-page="./ResendEmailConfirmation">onay e-postasını tekrar gönderin</a>.</p>

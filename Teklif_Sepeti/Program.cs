@@ -1,31 +1,36 @@
-using Microsoft.EntityFrameworkCore;
-using Teklif_Sepeti.Data;
-using QuestPDF.Infrastructure;
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
-using Teklif_Sepeti.Models; // <-- EKLENDÝ (ApplicationUser için)
-using Microsoft.AspNetCore.Identity.UI.Services; // <-- EKLENDÝ (Email için)
-using Teklif_Sepeti.Services; // <-- EKLENDÝ (Email için)
-
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
+using Teklif_Sepeti.Data;
+using Teklif_Sepeti.Models;
+using Teklif_Sepeti.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// SQLite Desteði (ApplicationDbContext'i kullan)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// --- ANA AMELÝYAT BURADA ---
-// AddDefaultIdentity'yi 'IdentityUser'dan 'ApplicationUser'a çeviriyoruz.
-// 'false' olan sigortayý 'true' yapýyoruz.
-// 'Teklif_SepetiContext' yerine 'ApplicationDbContext'i gösteriyoruz.
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
-    options.SignIn.RequireConfirmedAccount = true; // <-- 'false' idi 'true' oldu
-    options.SignIn.RequireConfirmedEmail = true;   // <-- YENÝ EKLENDÝ
-})
-    .AddEntityFrameworkStores<ApplicationDbContext>(); // <-- 'Teklif_SepetiContext' idi
-// --- AMELÝYAT BÝTTÝ ---
+    options.SignIn.RequireConfirmedAccount = true;
+    options.SignIn.RequireConfirmedEmail = true;
 
-// Email Servislerini ekliyoruz (Bunlar "temiz" repoda yoktu)
+    // Kaba kuvvet (brute force) saldÄ±rÄ±larÄ±na karÅŸÄ± hesap kilitleme
+    options.Lockout.AllowedForNewUsers = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
+    options.User.RequireUniqueEmail = true;
+})
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>();
+
+// SMTP ayarlarÄ±: ÅŸifre appsettings.json'da DEÄžÄ°L, User Secrets veya ortam deÄŸiÅŸkeninde tutulur.
+// dotnet user-secrets set "SmtpSettings:Password" "<uygulama-ÅŸifresi>"
+// veya ortam deÄŸiÅŸkeni: SmtpSettings__Password
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 
@@ -33,6 +38,27 @@ builder.Services.AddRazorPages();
 QuestPDF.Settings.License = LicenseType.Community;
 
 var app = builder.Build();
+
+// Bekleyen migration'larÄ± uygulama aÃ§Ä±lÄ±rken otomatik uygula (ayrÄ±ca 'dotnet ef database update' Ã§alÄ±ÅŸtÄ±rmaya gerek kalmaz).
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    if (db.Database.IsRelational())
+    {
+        db.Database.Migrate();
+    }
+}
+
+// Para birimi ve tarih biÃ§imleri sunucunun diline bakmadan her zaman TÃ¼rkÃ§e olsun.
+var trCulture = new CultureInfo("tr-TR");
+CultureInfo.DefaultThreadCurrentCulture = trCulture;
+CultureInfo.DefaultThreadCurrentUICulture = trCulture;
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(trCulture),
+    SupportedCultures = new[] { trCulture },
+    SupportedUICultures = new[] { trCulture }
+});
 
 if (!app.Environment.IsDevelopment())
 {
@@ -47,3 +73,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapRazorPages();
 app.Run();
+
+// Entegrasyon testlerinin WebApplicationFactory<Program> ile eriÅŸebilmesi iÃ§in
+public partial class Program { }
