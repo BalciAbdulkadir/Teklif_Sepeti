@@ -53,12 +53,12 @@ namespace Teklif_Sepeti.Pages
             }
             Proposal.ApplicationUserId = user.Id;
 
-            // --- HESAPLAMA MANTIÐI ---
+            // --- HESAPLAMA MANTIÄžI ---
 
             decimal totalSubtotal = 0;
             decimal totalVatAmount = 0;
 
-            // 1. Önce satýrlarý ve KDV'leri hesapla
+            // 1. Ã–nce satÄ±rlarÄ± ve KDV'leri hesapla
             if (Proposal.Items != null && Proposal.Items.Any())
             {
                 foreach (var item in Proposal.Items)
@@ -75,7 +75,7 @@ namespace Teklif_Sepeti.Pages
                 }
             }
 
-            // 2. Ýskontoyu hesapla
+            // 2. Ä°skontoyu hesapla
             decimal totalDiscountAmount = 0;
             if (Proposal.DiscountType == DiscountType.Percentage)
             {
@@ -86,18 +86,18 @@ namespace Teklif_Sepeti.Pages
                 totalDiscountAmount = Proposal.DiscountValue;
             }
 
-            // 3. Net ve Genel Toplamlarý hesapla
+            // 3. Net ve Genel ToplamlarÄ± hesapla
             decimal totalNetTotal = totalSubtotal - totalDiscountAmount;
             decimal totalGrandTotal = totalNetTotal + totalVatAmount;
 
-            // 4. Tüm hesaplanan deðerleri Proposal nesnesine ata
+            // 4. TÃ¼m hesaplanan deÄŸerleri Proposal nesnesine ata
             Proposal.TotalSubtotal = totalSubtotal;
             Proposal.TotalDiscountAmount = totalDiscountAmount;
             Proposal.TotalNetTotal = totalNetTotal;
             Proposal.TotalVATAmount = totalVatAmount;
             Proposal.TotalGrandTotal = totalGrandTotal;
 
-            // --- HESAPLAMA MANTIÐI BÝTTÝ ---
+            // --- HESAPLAMA MANTIÄžI BÄ°TTÄ° ---
 
             Proposal.ProposalNumber = $"TKLF-{System.DateTime.Now:yyyyMMdd-HHmm}";
             Proposal.IssueDate = System.DateTime.Now;

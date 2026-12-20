@@ -33,20 +33,20 @@ namespace Teklif_Sepeti.Areas.Identity.Pages.Account.Manage
 
         public class InputModel
         {
-            [Required(ErrorMessage = "Mevcut şifre alanı zorunludur.")]
+            [Required(ErrorMessage = "Mevcut ÅŸifre alanÄ± zorunludur.")]
             [DataType(DataType.Password)]
-            [Display(Name = "Mevcut Şifre")]
+            [Display(Name = "Mevcut Åifre")]
             public string OldPassword { get; set; }
 
-            [Required(ErrorMessage = "Yeni şifre alanı zorunludur.")]
-            [StringLength(100, ErrorMessage = "{0} en az {2} ve en fazla {1} karakter uzunluğunda olmalıdır.", MinimumLength = 6)]
+            [Required(ErrorMessage = "Yeni ÅŸifre alanÄ± zorunludur.")]
+            [StringLength(100, ErrorMessage = "{0} en az {2} ve en fazla {1} karakter uzunluÄŸunda olmalÄ±dÄ±r.", MinimumLength = 6)]
             [DataType(DataType.Password)]
-            [Display(Name = "Yeni Şifre")]
+            [Display(Name = "Yeni Åifre")]
             public string NewPassword { get; set; }
 
             [DataType(DataType.Password)]
-            [Display(Name = "Yeni Şifre (Onay)")]
-            [Compare("NewPassword", ErrorMessage = "Yeni şifre ve onay şifresi eşleşmiyor.")]
+            [Display(Name = "Yeni Åifre (Onay)")]
+            [Compare("NewPassword", ErrorMessage = "Yeni ÅŸifre ve onay ÅŸifresi eÅŸleÅŸmiyor.")]
             public string ConfirmPassword { get; set; }
         }
 
@@ -55,7 +55,7 @@ namespace Teklif_Sepeti.Areas.Identity.Pages.Account.Manage
       var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-       return NotFound($"'{_userManager.GetUserId(User)}' ID'li kullanıcı bulunamadı.");
+       return NotFound($"'{_userManager.GetUserId(User)}' ID'li kullanÄ±cÄ± bulunamadÄ±.");
       }
 
      var hasPassword = await _userManager.HasPasswordAsync(user);
@@ -77,7 +77,7 @@ namespace Teklif_Sepeti.Areas.Identity.Pages.Account.Manage
     var user = await _userManager.GetUserAsync(User);
        if (user == null)
             {
-       return NotFound($"'{_userManager.GetUserId(User)}' ID'li kullanıcı bulunamadı.");
+       return NotFound($"'{_userManager.GetUserId(User)}' ID'li kullanÄ±cÄ± bulunamadÄ±.");
     }
 
             var changePasswordResult = await _userManager.ChangePasswordAsync(user, Input.OldPassword, Input.NewPassword);
@@ -91,8 +91,8 @@ namespace Teklif_Sepeti.Areas.Identity.Pages.Account.Manage
        }
 
             await _signInManager.RefreshSignInAsync(user);
-       _logger.LogInformation("Kullanıcı şifresini başarıyla değiştirdi.");
-            StatusMessage = "Şifreniz başarıyla değiştirildi.";
+       _logger.LogInformation("KullanÄ±cÄ± ÅŸifresini baÅŸarÄ±yla deÄŸiÅŸtirdi.");
+            StatusMessage = "Åifreniz baÅŸarÄ±yla deÄŸiÅŸtirildi.";
 
          return RedirectToPage();
      }

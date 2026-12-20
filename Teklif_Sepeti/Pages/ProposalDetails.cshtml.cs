@@ -24,11 +24,11 @@ namespace Teklif_Sepeti.Pages
             _userManager = userManager;
         }
 
-        // BU ÇOK ÖNEMLÝ
-        // [BindProperty] DEÐÝL. Bu özellik sadece sayfa yüklendiðinde (GET) doldurulacak.
+        // BU Ã‡OK Ã–NEMLÄ°
+        // [BindProperty] DEÄžÄ°L. Bu Ã¶zellik sadece sayfa yÃ¼klendiÄŸinde (GET) doldurulacak.
         public Proposal Proposal { get; set; }
 
-        // "Detaylar" butonuna basýnca (GET) çalýþýr
+        // "Detaylar" butonuna basÄ±nca (GET) Ã§alÄ±ÅŸÄ±r
         public async Task<IActionResult> OnGetAsync(int? id)
         {
             if (id == null)
@@ -42,23 +42,23 @@ namespace Teklif_Sepeti.Pages
                 return Challenge();
             }
 
-            // Sadece bu kullanýcýya aitse ve ID eþleþiyorsa getir
+            // Sadece bu kullanÄ±cÄ±ya aitse ve ID eÅŸleÅŸiyorsa getir
             Proposal = await _context.Proposals
                                      .Include(p => p.Items)
                                      .FirstOrDefaultAsync(p => p.Id == id && p.ApplicationUserId == user.Id);
 
             if (Proposal == null)
             {
-                // Teklif yoksa veya baþkasýna aitse, 404 döndür.
-                // Sayfayý ASLA yüklemeye çalýþma. NullReference hatasý burada engellendi.
+                // Teklif yoksa veya baÅŸkasÄ±na aitse, 404 dÃ¶ndÃ¼r.
+                // SayfayÄ± ASLA yÃ¼klemeye Ã§alÄ±ÅŸma. NullReference hatasÄ± burada engellendi.
                 return NotFound();
             }
 
-            // Teklif bulundu. Sayfayý yükle.
+            // Teklif bulundu. SayfayÄ± yÃ¼kle.
             return Page();
         }
 
-        // "PDF Ýndir" butonu (POST) çalýþýr
+        // "PDF Ä°ndir" butonu (POST) Ã§alÄ±ÅŸÄ±r
         public async Task<IActionResult> OnPostDownloadPdfAsync(int id)
         {
             var user = await _userManager.GetUserAsync(User);
@@ -73,11 +73,11 @@ namespace Teklif_Sepeti.Pages
 
             if (proposal == null)
             {
-                return NotFound(); // Baþkasýnýn teklifini indiremesin
+                return NotFound(); // BaÅŸkasÄ±nÄ±n teklifini indiremesin
             }
 
-            // Bu metot ASLA 'Page()' döndürmez.
-            // Sadece PDF dosyasýný oluþturur ve indirir.
+            // Bu metot ASLA 'Page()' dÃ¶ndÃ¼rmez.
+            // Sadece PDF dosyasÄ±nÄ± oluÅŸturur ve indirir.
             var document = new ProposalDocument(proposal, user);
             byte[] pdfBytes = document.GeneratePdf();
             return File(pdfBytes, "application/pdf", $"Teklif-{proposal.ProposalNumber ?? proposal.Id.ToString()}.pdf");

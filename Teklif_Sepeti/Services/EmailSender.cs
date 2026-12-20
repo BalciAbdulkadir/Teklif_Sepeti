@@ -1,60 +1,76 @@
-﻿using Microsoft.AspNetCore.Identity.UI.Services;
-using Microsoft.Extensions.Options; // IOptions için
 using System.Net;
-using System.Net.Mail; // SmtpClient ve MailMessage için
+using System.Net.Mail;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.Extensions.Options;
 
 namespace Teklif_Sepeti.Services
 {
-    // Bu artık "gerçek" e-posta göndericisidir.
     public class EmailSender : IEmailSender
     {
         private readonly SmtpSettings _smtpSettings;
+        private readonly ILogger<EmailSender> _logger;
+        private readonly IHostEnvironment _environment;
 
-        // Constructor (Yapıcı Metot)
-        // Program.cs'te kaydettiğimiz SmtpSettings ayarlarını
-        // IOptions<T> aracılığıyla buraya enjekte ediyoruz.
-        public EmailSender(IOptions<SmtpSettings> smtpSettings)
+        public EmailSender(IOptions<SmtpSettings> smtpSettings, ILogger<EmailSender> logger, IHostEnvironment environment)
         {
             _smtpSettings = smtpSettings.Value;
+            _logger = logger;
+            _environment = environment;
         }
 
-        // Identity kütüphanesinin e-posta göndermek için çağıracağı metot
-        public async Task SendEmailAsync(string email, string subject, string htmlMessage)
+        public Task SendEmailAsync(string email, string subject, string htmlMessage)
+            => SendEmailAsync(email, subject, htmlMessage, attachment: null);
+
+        public async Task SendEmailAsync(string email, string subject, string htmlMessage, EmailAttachment? attachment)
         {
-            // 1. E-posta Mesajını Oluştur
-            var message = new MailMessage
+            if (!_smtpSettings.IsConfigured)
+            {
+                if (_environment.IsDevelopment())
+                {
+                    // Geliştirme ortamında SMTP yoksa e-postayı loga yaz ki onay linkine tıklanabilsin.
+                    _logger.LogWarning(
+                        "SMTP yapılandırılmamış, e-posta gönderilmedi. Alıcı: {Email}, Konu: {Subject}\n{Body}",
+                        email, subject, htmlMessage);
+                    return;
+                }
+
+                throw new InvalidOperationException(
+                    "SMTP ayarları eksik. 'SmtpSettings:Password' değerini User Secrets veya ortam değişkeni olarak tanımlayın.");
+            }
+
+            using var message = new MailMessage
             {
                 From = new MailAddress(_smtpSettings.SenderEmail, _smtpSettings.SenderName),
                 Subject = subject,
                 Body = htmlMessage,
                 IsBodyHtml = true
             };
-            message.To.Add(email); // Alıcıyı ekle
+            message.To.Add(email);
 
-            // 2. SMTP İstemcisini (Client) Oluştur
-            using (var client = new SmtpClient(_smtpSettings.Host, _smtpSettings.Port))
+            if (attachment != null)
             {
-                // Güvenli bağlantı (SSL/TLS)
-                client.EnableSsl = true;
+                message.Attachments.Add(new Attachment(new MemoryStream(attachment.Content), attachment.FileName, attachment.ContentType));
+            }
 
-                // Kimlik Bilgileri (appsettings.json'dan gelen)
-                client.Credentials = new NetworkCredential(_smtpSettings.Username, _smtpSettings.Password);
+            using var client = new SmtpClient(_smtpSettings.Host, _smtpSettings.Port)
+            {
+                EnableSsl = true,
+                Credentials = new NetworkCredential(
+                    string.IsNullOrWhiteSpace(_smtpSettings.Username) ? _smtpSettings.SenderEmail : _smtpSettings.Username,
+                    _smtpSettings.Password)
+            };
 
-                try
-                {
-                    // 3. E-postayı Gönder
-                    await client.SendMailAsync(message);
-                }
-                catch (Exception ex)
-                {
-                    // Bir hata olursa, konsola yazdır (geliştirme için)
-                    // Normalde buraya daha gelişmiş bir loglama mekanizması kurulur.
-                    Console.WriteLine("E-POSTA GÖNDERİLEMEDİ:");
-                    Console.WriteLine(ex.Message);
-                    // Hatayı fırlat ki fark edilsin
-                    throw;
-                }
+            try
+            {
+                await client.SendMailAsync(message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "E-posta gönderilemedi. Alıcı: {Email}, Konu: {Subject}", email, subject);
+                throw;
             }
         }
     }
+
+    public record EmailAttachment(byte[] Content, string FileName, string ContentType);
 }

@@ -28,7 +28,7 @@ namespace Teklif_Sepeti.Pages
         [TempData]
         public string StatusMessage { get; set; }
 
-        // SAYFAYI YÜKLER (GET)
+        // SAYFAYI YÃœKLER (GET)
         public async Task OnGetAsync()
         {
             var user = await _userManager.GetUserAsync(User);
@@ -41,7 +41,7 @@ namespace Teklif_Sepeti.Pages
             }
         }
 
-        // "SÝL" BUTONU ÇALIÞINCA (POST)
+        // "SÄ°L" BUTONU Ã‡ALIÅžINCA (POST)
         public async Task<IActionResult> OnPostDeleteAsync(int? id)
         {
             if (id == null)
@@ -55,31 +55,31 @@ namespace Teklif_Sepeti.Pages
                 return Challenge();
             }
 
-            // Sadece bu kullanýcýya aitse ve ID eþleþiyorsa bul
+            // Sadece bu kullanÄ±cÄ±ya aitse ve ID eÅŸleÅŸiyorsa bul
             var proposal = await _context.Proposals
                                  .FirstOrDefaultAsync(p => p.Id == id && p.ApplicationUserId == user.Id);
 
             if (proposal != null)
             {
-                // Ýliþkili kalemleri (ProductService) de bul
+                // Ä°liÅŸkili kalemleri (ProductService) de bul
                 var items = await _context.ProductServices
                                           .Where(item => item.ProposalId == proposal.Id)
                                           .ToListAsync();
 
-                // Önce kalemleri sil
+                // Ã–nce kalemleri sil
                 _context.ProductServices.RemoveRange(items);
                 // Sonra teklifin kendisini sil
                 _context.Proposals.Remove(proposal);
 
                 await _context.SaveChangesAsync();
-                StatusMessage = "Teklif baþarýyla silindi.";
+                StatusMessage = "Teklif baÅŸarÄ±yla silindi.";
             }
             else
             {
-                StatusMessage = "Hata: Teklif bulunamadý veya silme yetkiniz yok.";
+                StatusMessage = "Hata: Teklif bulunamadÄ± veya silme yetkiniz yok.";
             }
 
-            // Sayfayý yeniden yükle
+            // SayfayÄ± yeniden yÃ¼kle
             return RedirectToPage();
         }
     }
