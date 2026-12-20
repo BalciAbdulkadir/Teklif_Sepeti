@@ -20,3 +20,12 @@ html {
 body {
   margin-bottom: 60px;
 }
+/* Hata yokken doğrulama özeti kutusu görünmesin */
+.validation-summary-valid {
+  display: none;
+}
+
+/* Kalem tablosunda sayı kutuları dar sütunlarda kesilmesin */
+#itemsTable input[type="number"] {
+  min-width: 80px;
+}
