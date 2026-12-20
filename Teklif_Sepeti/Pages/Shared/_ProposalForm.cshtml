@@ -1,0 +1,156 @@
+@model Teklif_Sepeti.Models.Proposal
+@using System.Globalization
+@using Teklif_Sepeti.Models
+@{
+    // Bu partial <partial name="_ProposalForm" for="Proposal" /> ile çağrılır; alan adları "Proposal." önekini alır.
+    var inv = CultureInfo.InvariantCulture;
+    var items = Model.Items?.ToList() ?? new List<ProductService>();
+}
+
+<div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h1 class="mb-4">@ViewData["FormTitle"]</h1>
+
+        <div class="card mb-4">
+            <div class="card-header fw-bold">Müşteri Bilgileri</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="CustomerName" class="form-label">Müşteri Adı / Unvanı</label>
+                        <input asp-for="CustomerName" class="form-control" placeholder="Örn: ABC İnşaat Ltd. Şti." />
+                        <span asp-validation-for="CustomerName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="CustomerEmail" class="form-label">Müşteri E-postası</label>
+                        <input asp-for="CustomerEmail" type="email" class="form-control" placeholder="opsiyonel@eposta.com" />
+                        <span asp-validation-for="CustomerEmail" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ExpiryDate" class="form-label">Geçerlilik Bitiş Tarihi</label>
+                        <input asp-for="ExpiryDate" type="date" class="form-control" />
+                        <span asp-validation-for="ExpiryDate" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="CustomerAddress" class="form-label">Müşteri Adresi</label>
+                        <textarea asp-for="CustomerAddress" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="CustomerAddress" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header fw-bold">Teklif Kalemleri <small class="text-muted fw-normal">(fiyatlar KDV hariç)</small></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 220px;">Açıklama</th>
+                                <th style="width: 110px;">Miktar</th>
+                                <th style="width: 110px;">Birim</th>
+                                <th style="width: 140px;">Birim Fiyat</th>
+                                <th style="width: 100px;">KDV (%)</th>
+                                <th class="text-end" style="width: 130px;">Tutar</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < items.Count; i++)
+                            {
+                                var item = items[i];
+                                <tr>
+                                    <td><input name="Proposal.Items[@i].Name" value="@item.Name" class="form-control" placeholder="Ürün veya hizmet açıklaması" required maxlength="500" /></td>
+                                    <td><input name="Proposal.Items[@i].Quantity" value="@item.Quantity.ToString(inv)" type="number" step="0.01" min="0.01" class="form-control item-calc" required /></td>
+                                    <td><input name="Proposal.Items[@i].Unit" value="@item.Unit" class="form-control" list="unitOptions" maxlength="20" /></td>
+                                    <td><input name="Proposal.Items[@i].UnitPrice" value="@item.UnitPrice.ToString(inv)" type="number" step="0.01" min="0.01" class="form-control item-calc" required /></td>
+                                    <td><input name="Proposal.Items[@i].VATRate" value="@item.VATRate.ToString(inv)" type="number" step="1" min="0" max="100" class="form-control item-calc" list="vatOptions" required /></td>
+                                    <td class="text-end row-total">0,00 ₺</td>
+                                    <td><button type="button" class="btn btn-outline-danger btn-sm remove-row" title="Satırı sil">Sil</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <datalist id="unitOptions">
+                    <option value="Adet"></option>
+                    <option value="Saat"></option>
+                    <option value="Gün"></option>
+                    <option value="Ay"></option>
+                    <option value="m²"></option>
+                    <option value="m"></option>
+                    <option value="kg"></option>
+                    <option value="Paket"></option>
+                </datalist>
+                <datalist id="vatOptions">
+                    <option value="0"></option>
+                    <option value="1"></option>
+                    <option value="10"></option>
+                    <option value="20"></option>
+                </datalist>
+                <button type="button" id="addRow" class="btn btn-primary mt-2">+ Yeni Satır Ekle</button>
+                <span asp-validation-for="Items" class="text-danger d-block mt-2"></span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-bold">Notlar ve Ek Bilgiler</div>
+            <div class="card-body">
+                <textarea asp-for="Notes" class="form-control" rows="4" placeholder="Teslimat ve ödeme şartları vb."></textarea>
+                <span asp-validation-for="Notes" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="sticky-top" style="top: 20px;">
+            <div class="card">
+                <div class="card-header fw-bold h5">Teklif Özeti</div>
+
+                <div class="card-body border-bottom">
+                    <label class="form-label" for="discountValue">Genel İskonto</label>
+                    <div class="input-group">
+                        <select asp-for="DiscountType" asp-items="Html.GetEnumSelectList<DiscountType>()" class="form-select" id="discountType" style="flex-grow: 0.5;"></select>
+                        <input name="Proposal.DiscountValue" type="number" step="0.01" min="0" class="form-control" id="discountValue" value="@Model.DiscountValue.ToString(inv)" />
+                    </div>
+                    <span asp-validation-for="DiscountValue" class="text-danger"></span>
+                    <div class="form-text">İskonto KDV matrahından düşülür, KDV iskontolu tutar üzerinden hesaplanır.</div>
+                </div>
+
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Ara Toplam
+                            <span id="summarySubtotal" class="fw-semibold">0,00 ₺</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center text-danger">
+                            İskonto
+                            <span id="summaryDiscountAmount">-0,00 ₺</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Net Toplam (KDV Matrahı)
+                            <span id="summaryNetTotal" class="fw-semibold">0,00 ₺</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Toplam KDV
+                            <span id="summaryVatTotal" class="fw-semibold">0,00 ₺</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center fw-bold h5 mb-0">
+                            GENEL TOPLAM
+                            <span id="summaryGrandTotal" class="text-success">0,00 ₺</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="d-grid gap-2 mt-3">
+                <button type="submit" class="btn btn-success btn-lg">@ViewData["SubmitText"]</button>
+                @if (ViewData["CancelUrl"] is string cancelUrl)
+                {
+                    <a href="@cancelUrl" class="btn btn-outline-secondary">Vazgeç</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

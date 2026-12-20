@@ -1,51 +1,40 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Teklif_Sepeti.Models
 {
+    // Teklifteki tek bir kalem (ürün veya hizmet)
     public class ProductService
     {
         public int Id { get; set; }
 
-    // Zorunlu alanlar - validasyon mesajlarını kullanıcı dostu yazdım
-    [Required(ErrorMessage = "Bir açıklama yazmalısın")]
+        [Required(ErrorMessage = "Bir açıklama yazmalısın")]
+        [StringLength(500, ErrorMessage = "Açıklama en fazla 500 karakter olabilir")]
         [Display(Name = "Açıklama")]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
-        [Range(1, int.MaxValue, ErrorMessage = "Miktar en az 1 olmalı")]
-  [Display(Name = "Miktar")]
-        public int Quantity { get; set; }
+        // decimal: 2,5 saat veya 12,75 m² gibi kesirli miktarlar girilebilsin
+        [Range(typeof(decimal), "0.01", "1000000000", ErrorMessage = "Miktar sıfırdan büyük olmalı", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+        [Display(Name = "Miktar")]
+        public decimal Quantity { get; set; } = 1;
 
-        [Range(0.01, double.MaxValue, ErrorMessage = "Fiyat sıfırdan büyük olmalı")]
-        [Display(Name = "Birim Fiyat")]
+        [StringLength(20)]
+        [Display(Name = "Birim")]
+        public string? Unit { get; set; } = "Adet";
+
+        [Range(typeof(decimal), "0.01", "1000000000000", ErrorMessage = "Fiyat sıfırdan büyük olmalı", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+        [Display(Name = "Birim Fiyat (KDV Hariç)")]
         public decimal UnitPrice { get; set; }
 
-      [Range(0, 100, ErrorMessage = "KDV oranı 0-100 arasında olmalı")]
-      [Display(Name = "KDV (%)")]
-        public decimal VATRate { get; set; }
+        [Range(typeof(decimal), "0", "100", ErrorMessage = "KDV oranı 0-100 arasında olmalı", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+        [Display(Name = "KDV (%)")]
+        public decimal VATRate { get; set; } = 20;
 
-    // Hesaplanan değerler - bunları otomatik hesaplıyorum
-        [Display(Name = "Ara Toplam")]
-        public decimal CalculatedSubtotal
-        {
-   get { return Quantity * UnitPrice; }
-     set { }
-        }
+        // İskonto öncesi satır toplamı (KDV hariç). Veritabanına yazılmaz, her zaman hesaplanır.
+        [NotMapped]
+        [Display(Name = "Satır Toplamı")]
+        public decimal CalculatedSubtotal => Math.Round(Quantity * UnitPrice, 2, MidpointRounding.AwayFromZero);
 
-        [Display(Name = "KDV Tutarı")]
-        public decimal CalculatedVAT
-        {
-            get { return CalculatedSubtotal * (VATRate / 100m); }
-  set { }
-        }
-
-[Display(Name = "Toplam")]
-        public decimal CalculatedTotal
-        {
-      get { return CalculatedSubtotal + CalculatedVAT; }
-        set { }
- }
-
-        // İlişki - Bu kalem hangi teklife ait
         public int ProposalId { get; set; }
         public Proposal? Proposal { get; set; }
     }

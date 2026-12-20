@@ -1,4 +1,4 @@
-﻿@page "{id:int?}"
+@page "{id:int?}"
 @model Teklif_Sepeti.Pages.ProposalDetailsModel
 @{
     ViewData["Title"] = "Teklif Detayı";
@@ -24,6 +24,14 @@
 
 <hr />
 
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @Model.StatusMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
 <div class="row">
     <div class="col-md-8">
 
@@ -31,8 +39,9 @@
             <div class="card-header">Müşteri Bilgileri</div>
             <div class="card-body">
                 <p><strong>Müşteri:</strong> @Model.Proposal.CustomerName</p>
-                <p><strong>E-posta:</strong> @(Model.Proposal.CustomerEmail ?? "N/A")</p>
-                <p><strong>Adres:</strong> @(Model.Proposal.CustomerAddress ?? "N/A")</p>
+                <p><strong>E-posta:</strong> @(Model.Proposal.CustomerEmail ?? "-")</p>
+                <p><strong>Adres:</strong> @(Model.Proposal.CustomerAddress ?? "-")</p>
+                <p class="mb-0"><strong>Tarih:</strong> @Model.Proposal.IssueDate.ToString("dd.MM.yyyy") &nbsp; <strong>Geçerlilik:</strong> @Model.Proposal.ExpiryDate.ToString("dd.MM.yyyy")</p>
             </div>
         </div>
 
@@ -44,9 +53,9 @@
                         <tr>
                             <th>Açıklama</th>
                             <th>Miktar</th>
-                            <th>Birim Fiyat</th>
+                            <th>Birim Fiyat (KDV Hariç)</th>
                             <th>KDV (%)</th>
-                            <th class="text-end">Ara Toplam</th>
+                            <th class="text-end">Tutar</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -54,9 +63,9 @@
                         {
                             <tr>
                                 <td>@item.Name</td>
-                                <td>@item.Quantity</td>
+                                <td>@item.Quantity.ToString("0.##") @item.Unit</td>
                                 <td>@item.UnitPrice.ToString("C")</td>
-                                <td>%@item.VATRate</td>
+                                <td>%@item.VATRate.ToString("0.##")</td>
                                 <td class="text-end">@item.CalculatedSubtotal.ToString("C")</td>
                             </tr>
                         }
@@ -74,10 +83,24 @@
                     <span>Ara Toplam</span>
                     <strong>@Model.Proposal.TotalSubtotal.ToString("C")</strong>
                 </li>
-                <li class="list-group-item d-flex justify-content-between">
-                    <span>Toplam KDV</span>
-                    <strong>@Model.Proposal.TotalVATAmount.ToString("C")</strong>
-                </li>
+                @if (Model.Proposal.TotalDiscountAmount > 0)
+                {
+                    <li class="list-group-item d-flex justify-content-between text-danger">
+                        <span>İskonto @(Model.Proposal.DiscountType == Teklif_Sepeti.Models.DiscountType.Percentage ? $"(%{Model.Proposal.DiscountValue:0.##})" : "")</span>
+                        <strong>-@Model.Proposal.TotalDiscountAmount.ToString("C")</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Net Toplam (KDV Matrahı)</span>
+                        <strong>@Model.Proposal.TotalNetTotal.ToString("C")</strong>
+                    </li>
+                }
+                @foreach (var vat in Model.VatBreakdown)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>KDV %@vat.Rate.ToString("0.##") <small class="text-muted">(matrah @vat.TaxBase.ToString("C"))</small></span>
+                        <strong>@vat.VatAmount.ToString("C")</strong>
+                    </li>
+                }
                 <li class="list-group-item d-flex justify-content-between bg-light">
                     <h5 class="mb-0">Genel Toplam</h5>
                     <h5 class="mb-0">@Model.Proposal.TotalGrandTotal.ToString("C")</h5>
@@ -88,8 +111,8 @@
         <div class="card">
             <div class="card-header">Ek Notlar</div>
             <div class="card-body">
-                <p class="fst-italic">
-                    @(Model.Proposal.Notes ?? "Ek not belirtilmemiş.")
+                <p class="fst-italic" style="white-space: pre-line;">
+                    @(string.IsNullOrWhiteSpace(Model.Proposal.Notes) ? "Ek not belirtilmemiş." : Model.Proposal.Notes)
                 </p>
             </div>
         </div>
