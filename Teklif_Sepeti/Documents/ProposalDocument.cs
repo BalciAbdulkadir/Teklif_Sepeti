@@ -1,4 +1,3 @@
-﻿using Microsoft.AspNetCore.Identity;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -6,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Teklif_Sepeti.Models;
+using Teklif_Sepeti.Services;
 
 namespace Teklif_Sepeti.Documents
 {
@@ -20,7 +20,14 @@ namespace Teklif_Sepeti.Documents
             User = user;
         }
 
-        public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
+        private static readonly CultureInfo Tr = new("tr-TR");
+
+        public DocumentMetadata GetMetadata() => new()
+        {
+            Title = $"Teklif {Model.ProposalNumber}",
+            Author = User.CompanyName ?? User.Email ?? "Teklif Sepeti",
+            Language = "tr-TR"
+        };
 
         public void Compose(IDocumentContainer container)
         {
@@ -49,24 +56,28 @@ namespace Teklif_Sepeti.Documents
                     // Sol Taraf: Teklifi Veren (Sizin Şirket Bilgileri)
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text(User.CompanyName ?? "Firma Adı")
+                        col.Item().Text(User.CompanyName ?? User.Email ?? "Firma Adı")
                             .Bold().FontSize(20).FontColor(Colors.Blue.Darken2);
 
-                        col.Item().Text(User.CompanyAddress ?? "Adres Bilgisi Yok");
-                        col.Item().Text(User.Email);
-                        col.Item().Text(User.PhoneNumber ?? "");
+                        if (!string.IsNullOrWhiteSpace(User.CompanyAddress))
+                            col.Item().Text(User.CompanyAddress);
+                        if (!string.IsNullOrWhiteSpace(User.CompanyTaxOffice) || !string.IsNullOrWhiteSpace(User.CompanyTaxNumber))
+                            col.Item().Text($"V.D.: {User.CompanyTaxOffice ?? "-"}  V.No: {User.CompanyTaxNumber ?? "-"}");
+                        col.Item().Text(User.Email ?? "");
+                        if (!string.IsNullOrWhiteSpace(User.PhoneNumber))
+                            col.Item().Text(User.PhoneNumber);
                     });
 
                     // Sağ Taraf: Teklif Başlığı
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().AlignRight().Text("Doğrudan Alım Fiyat Teklifi")
+                        col.Item().AlignRight().Text("Fiyat Teklifi")
                             .Bold().FontSize(22).FontColor(Colors.Grey.Darken1);
 
                         col.Item().AlignRight().Text(Model.ProposalNumber ?? $"#{Model.Id}")
                             .SemiBold().FontSize(14);
-                        col.Item().AlignRight().Text($"Tarih: {Model.IssueDate:d}");
-                        col.Item().AlignRight().Text($"Geçerlilik: {Model.ExpiryDate:d}");
+                        col.Item().AlignRight().Text($"Tarih: {Model.IssueDate:dd.MM.yyyy}");
+                        col.Item().AlignRight().Text($"Geçerlilik: {Model.ExpiryDate:dd.MM.yyyy}");
                     });
                 });
 
@@ -90,8 +101,8 @@ namespace Teklif_Sepeti.Documents
                         .SemiBold().FontSize(14);
 
                     introCol.Item().PaddingTop(10).Text(
-                        $"{User.CompanyName ?? "Firmamız"} tarafından {Model.CustomerName} kurumuna/şahsına doğrudan temin fiyat teklifi mektubudur. " +
-                        "Aşağıda adı geçen ürünler/hizmetler için KDV dahil fiyatlarımız düzenlenmiştir."
+                        $"{User.CompanyName ?? "Firmamız"} tarafından {Model.CustomerName} için hazırlanan fiyat teklifidir. " +
+                        "Aşağıda adı geçen ürün ve hizmetlerin birim fiyatları KDV hariçtir; KDV tutarı toplamlar bölümünde ayrıca gösterilmiştir."
                     ).FontSize(10);
 
                     // Şartlı İskonto Metni
@@ -100,11 +111,11 @@ namespace Teklif_Sepeti.Documents
                         string discountText = "";
                         if (Model.DiscountType == DiscountType.Percentage)
                         {
-                            discountText = $"% {Model.DiscountValue}";
+                            discountText = $"%{Model.DiscountValue:0.##}";
                         }
                         else
                         {
-                            discountText = $"{Model.TotalDiscountAmount:C2}";
+                            discountText = Model.TotalDiscountAmount.ToString("C2", Tr);
                         }
 
                         introCol.Item().PaddingTop(5).Text(
@@ -137,8 +148,10 @@ namespace Teklif_Sepeti.Documents
                     .SemiBold().FontSize(10).FontColor(Colors.Grey.Darken1);
 
                 col.Item().Text(Model.CustomerName).Bold();
-                col.Item().Text(Model.CustomerAddress);
-                col.Item().Text(Model.CustomerEmail);
+                if (!string.IsNullOrWhiteSpace(Model.CustomerAddress))
+                    col.Item().Text(Model.CustomerAddress);
+                if (!string.IsNullOrWhiteSpace(Model.CustomerEmail))
+                    col.Item().Text(Model.CustomerEmail);
             });
         }
 
@@ -150,7 +163,7 @@ namespace Teklif_Sepeti.Documents
                 table.ColumnsDefinition(columns =>
                 {
                     columns.RelativeColumn(5); // Açıklama
-                    columns.ConstantColumn(50); // Miktar
+                    columns.ConstantColumn(70); // Miktar + birim
                     columns.ConstantColumn(80); // Birim Fiyat
                     columns.ConstantColumn(50); // KDV
                     columns.ConstantColumn(90); // Ara Toplam
@@ -161,7 +174,7 @@ namespace Teklif_Sepeti.Documents
                 {
                     header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text("Açıklama");
                     header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignCenter().Text("Miktar");
-                    header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("Birim Fiyat");
+                    header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("Birim Fiyat*");
                     header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignCenter().Text("KDV");
                     header.Cell().Background(Colors.Grey.Lighten3).Padding(5).AlignRight().Text("Satır Toplamı");
                 });
@@ -173,24 +186,28 @@ namespace Teklif_Sepeti.Documents
                         .Text(item.Name);
 
                     table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5)
-                        .AlignCenter().Text(item.Quantity);
+                        .AlignCenter().Text($"{item.Quantity.ToString("0.##", Tr)} {item.Unit}".Trim());
 
                     table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5)
-                        .AlignRight().Text($"{item.UnitPrice:C}");
+                        .AlignRight().Text(item.UnitPrice.ToString("C", Tr));
 
                     table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5)
-                        .AlignCenter().Text($"%{item.VATRate}");
+                        .AlignCenter().Text($"%{item.VATRate.ToString("0.##", Tr)}");
 
                     table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5)
-                        .AlignRight().Text($"{item.CalculatedSubtotal:C}");
+                        .AlignRight().Text(item.CalculatedSubtotal.ToString("C", Tr));
                 }
+
+                table.Footer(footer =>
+                {
+                    footer.Cell().ColumnSpan(5).PaddingTop(3).Text("* Birim fiyatlar KDV hariçtir.").FontSize(8).FontColor(Colors.Grey.Darken1);
+                });
             });
         }
 
         // GENEL TOPLAMLAR BÖLÜMÜ
         void ComposeTotals(IContainer container)
         {
-            var culture = new CultureInfo("tr-TR");
 
             container.Width(280).Column(col =>
             {
@@ -198,7 +215,7 @@ namespace Teklif_Sepeti.Documents
                 col.Item().Row(row =>
                 {
                     row.RelativeItem().Text("Ara Toplam");
-                    row.ConstantItem(100).AlignRight().Text($"{Model.TotalSubtotal:C}");
+                    row.ConstantItem(100).AlignRight().Text(Model.TotalSubtotal.ToString("C", Tr));
                 });
 
                 // İskonto (Sadece varsa göster)
@@ -207,28 +224,31 @@ namespace Teklif_Sepeti.Documents
                     col.Item().Row(row =>
                     {
                         row.RelativeItem().Text("İskonto").FontColor(Colors.Red.Medium);
-                        row.ConstantItem(100).AlignRight().Text($"-{Model.TotalDiscountAmount:C}").FontColor(Colors.Red.Medium);
+                        row.ConstantItem(100).AlignRight().Text("-" + Model.TotalDiscountAmount.ToString("C", Tr)).FontColor(Colors.Red.Medium);
                     });
 
                     col.Item().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Row(row =>
                     {
-                        row.RelativeItem().Text("Net Toplam").Bold();
-                        row.ConstantItem(100).AlignRight().Text($"{Model.TotalNetTotal:C}").Bold();
+                        row.RelativeItem().Text("Net Toplam (KDV Matrahı)").Bold();
+                        row.ConstantItem(100).AlignRight().Text(Model.TotalNetTotal.ToString("C", Tr)).Bold();
                     });
                 }
 
-                // KDV
-                col.Item().PaddingTop(5).Row(row =>
+                // KDV (oran bazında)
+                foreach (var vat in ProposalCalculator.GetVatBreakdown(Model))
                 {
-                    row.RelativeItem().Text("Toplam KDV");
-                    row.ConstantItem(100).AlignRight().Text($"{Model.TotalVATAmount:C}");
-                });
+                    col.Item().PaddingTop(5).Row(row =>
+                    {
+                        row.RelativeItem().Text($"KDV %{vat.Rate.ToString("0.##", Tr)} (matrah {vat.TaxBase.ToString("C", Tr)})");
+                        row.ConstantItem(100).AlignRight().Text(vat.VatAmount.ToString("C", Tr));
+                    });
+                }
 
                 // Genel Toplam
                 col.Item().PaddingTop(5).BorderTop(2).BorderColor(Colors.Black).Row(row =>
                 {
                     row.RelativeItem().Text("Genel Toplam").Bold().FontSize(14);
-                    row.ConstantItem(100).AlignRight().Text($"{Model.TotalGrandTotal:C}").Bold().FontSize(14);
+                    row.ConstantItem(100).AlignRight().Text(Model.TotalGrandTotal.ToString("C", Tr)).Bold().FontSize(14);
                 });
             });
         }
@@ -239,7 +259,7 @@ namespace Teklif_Sepeti.Documents
             container.Background(Colors.Grey.Lighten4).Padding(10).Column(col =>
             {
                 col.Item().Text("Ek Notlar ve Şartlar").SemiBold();
-                col.Item().Text(Model.Notes);
+                col.Item().Text(Model.Notes ?? "");
             });
         }
 
@@ -254,7 +274,7 @@ namespace Teklif_Sepeti.Documents
                     row.RelativeItem().Column(col =>
                     {
                         col.Item().Text("Banka Bilgileri").SemiBold();
-                        col.Item().Text(User.CompanyName);
+                        col.Item().Text(User.CompanyName ?? "");
                         col.Item().Text($"IBAN: {User.CompanyIBAN}");
                     });
                 }

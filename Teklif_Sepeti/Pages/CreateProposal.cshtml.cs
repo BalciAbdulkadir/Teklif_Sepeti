@@ -1,12 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Teklif_Sepeti.Data;
 using Teklif_Sepeti.Models;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Authorization;
+using Teklif_Sepeti.Services;
 
 namespace Teklif_Sepeti.Pages
 {
@@ -23,23 +21,27 @@ namespace Teklif_Sepeti.Pages
         }
 
         [BindProperty]
-        public Proposal Proposal { get; set; }
+        public Proposal Proposal { get; set; } = new();
 
         public void OnGet()
         {
             Proposal = new Proposal
             {
-                IssueDate = System.DateTime.Now,
-                ExpiryDate = System.DateTime.Now.AddDays(15),
-                Items = new List<ProductService>(),
+                IssueDate = DateTime.Today,
+                ExpiryDate = DateTime.Today.AddDays(15),
+                Items = new List<ProductService> { new() },
                 DiscountValue = 0
             };
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            ModelState.Remove("Proposal.ApplicationUserId");
-            ModelState.Remove("Proposal.ApplicationUser");
+            // Düzenlenme tarihi her zaman bugündür; doğrulama da buna göre yapılsın
+            Proposal.IssueDate = DateTime.Today;
+            if (Proposal.ExpiryDate.Date < Proposal.IssueDate)
+            {
+                ModelState.AddModelError("Proposal.ExpiryDate", "Geçerlilik tarihi bugünden önce olamaz.");
+            }
 
             if (!ModelState.IsValid)
             {
@@ -51,61 +53,16 @@ namespace Teklif_Sepeti.Pages
             {
                 return Challenge();
             }
+
             Proposal.ApplicationUserId = user.Id;
-
-            // --- HESAPLAMA MANTIĞI ---
-
-            decimal totalSubtotal = 0;
-            decimal totalVatAmount = 0;
-
-            // 1. Önce satırları ve KDV'leri hesapla
-            if (Proposal.Items != null && Proposal.Items.Any())
-            {
-                foreach (var item in Proposal.Items)
-                {
-                    var rowSubtotal = item.Quantity * item.UnitPrice;
-                    var rowVat = rowSubtotal * (item.VATRate / 100);
-
-                    item.CalculatedSubtotal = rowSubtotal;
-                    item.CalculatedVAT = rowVat;
-                    item.CalculatedTotal = rowSubtotal + rowVat;
-
-                    totalSubtotal += rowSubtotal;
-                    totalVatAmount += rowVat;
-                }
-            }
-
-            // 2. İskontoyu hesapla
-            decimal totalDiscountAmount = 0;
-            if (Proposal.DiscountType == DiscountType.Percentage)
-            {
-                totalDiscountAmount = totalSubtotal * (Proposal.DiscountValue / 100);
-            }
-            else // FixedAmount
-            {
-                totalDiscountAmount = Proposal.DiscountValue;
-            }
-
-            // 3. Net ve Genel Toplamları hesapla
-            decimal totalNetTotal = totalSubtotal - totalDiscountAmount;
-            decimal totalGrandTotal = totalNetTotal + totalVatAmount;
-
-            // 4. Tüm hesaplanan değerleri Proposal nesnesine ata
-            Proposal.TotalSubtotal = totalSubtotal;
-            Proposal.TotalDiscountAmount = totalDiscountAmount;
-            Proposal.TotalNetTotal = totalNetTotal;
-            Proposal.TotalVATAmount = totalVatAmount;
-            Proposal.TotalGrandTotal = totalGrandTotal;
-
-            // --- HESAPLAMA MANTIĞI BİTTİ ---
-
-            Proposal.ProposalNumber = $"TKLF-{System.DateTime.Now:yyyyMMdd-HHmm}";
-            Proposal.IssueDate = System.DateTime.Now;
+            ProposalCalculator.Calculate(Proposal);
+            Proposal.ProposalNumber = await ProposalNumberGenerator.NextAsync(_context, user.Id, Proposal.IssueDate);
 
             _context.Proposals.Add(Proposal);
             await _context.SaveChangesAsync();
 
-            return RedirectToPage("/ProposalList");
+            TempData["StatusMessage"] = $"{Proposal.ProposalNumber} numaralı teklif kaydedildi.";
+            return RedirectToPage("/ProposalDetails", new { id = Proposal.Id });
         }
     }
 }

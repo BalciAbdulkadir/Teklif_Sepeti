@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Teklif_Sepeti.Data;
 using Teklif_Sepeti.Models;
 using Teklif_Sepeti.Documents;
+using Teklif_Sepeti.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
 using System.Linq;
@@ -26,7 +27,12 @@ namespace Teklif_Sepeti.Pages
 
         // BU ÇOK ÖNEMLİ
         // [BindProperty] DEĞİL. Bu özellik sadece sayfa yüklendiğinde (GET) doldurulacak.
-        public Proposal Proposal { get; set; }
+        public Proposal Proposal { get; set; } = null!;
+
+        public IReadOnlyList<VatLine> VatBreakdown { get; set; } = Array.Empty<VatLine>();
+
+        [TempData]
+        public string? StatusMessage { get; set; }
 
         // "Detaylar" butonuna basınca (GET) çalışır
         public async Task<IActionResult> OnGetAsync(int? id)
@@ -54,7 +60,7 @@ namespace Teklif_Sepeti.Pages
                 return NotFound();
             }
 
-            // Teklif bulundu. Sayfayı yükle.
+            VatBreakdown = ProposalCalculator.GetVatBreakdown(Proposal);
             return Page();
         }
 
