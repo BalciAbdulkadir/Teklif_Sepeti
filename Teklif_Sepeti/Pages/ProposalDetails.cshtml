@@ -1,27 +1,70 @@
 @page "{id:int?}"
 @model Teklif_Sepeti.Pages.ProposalDetailsModel
+@using Teklif_Sepeti.Services
 @{
     ViewData["Title"] = "Teklif Detayı";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1>Teklif: @Model.Proposal.ProposalNumber</h1>
-        <p class="lead text-muted">Müşteri: @Model.Proposal.CustomerName</p>
-    </div>
-    <div>
-        <a asp-page="/ProposalList" class="btn btn-outline-secondary btn-sm">
-            &larr; Listeye Geri Dön
-        </a>
+@{
+    var badge = Model.Proposal.Badge();
+}
 
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+        <h1 class="mb-1">Teklif: @Model.Proposal.ProposalNumber <span class="badge @badge.Css fs-6 align-middle">@badge.Text</span></h1>
+        <p class="lead text-muted mb-0">Müşteri: @Model.Proposal.CustomerName</p>
+        @if (Model.Proposal.SentDate != null)
+        {
+            <small class="text-muted">Gönderilme: @Model.Proposal.SentDate.Value.ToString("dd.MM.yyyy HH:mm")</small>
+        }
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+        <a asp-page="/ProposalList" class="btn btn-outline-secondary btn-sm">&larr; Liste</a>
+        <a asp-page="/EditProposal" asp-route-id="@Model.Proposal.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+        <form method="post" asp-page-handler="Duplicate" asp-route-id="@Model.Proposal.Id" class="d-inline">
+            <button type="submit" class="btn btn-outline-primary btn-sm">Kopyala</button>
+        </form>
         <form method="post" asp-page-handler="DownloadPdf" asp-route-id="@Model.Proposal.Id" class="d-inline">
-            <button type="submit" class="btn btn-outline-success btn-sm">
-                PDF İndir
-            </button>
+            <button type="submit" class="btn btn-outline-success btn-sm">PDF İndir</button>
+        </form>
+        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="collapse" data-bs-target="#sendEmail"
+                aria-expanded="false" aria-controls="sendEmail" disabled="@string.IsNullOrWhiteSpace(Model.Proposal.CustomerEmail)">
+            E-postayla Gönder
+        </button>
+        <div class="dropdown d-inline">
+            <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Durum</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                @foreach (var status in Enum.GetValues<Teklif_Sepeti.Models.ProposalStatus>())
+                {
+                    <li>
+                        <form method="post" asp-page-handler="SetStatus" asp-route-id="@Model.Proposal.Id" asp-route-status="@status">
+                            <button type="submit" class="dropdown-item @(status == Model.Proposal.Status ? "active" : "")">@status.ToDisplayName()</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="sendEmail">
+    <div class="card card-body">
+        <form method="post" asp-page-handler="SendEmail" asp-route-id="@Model.Proposal.Id">
+            <p class="mb-2">Teklif PDF olarak <strong>@Model.Proposal.CustomerEmail</strong> adresine gönderilecek.</p>
+            <label for="message" class="form-label">Kişisel mesaj (isteğe bağlı)</label>
+            <textarea id="message" name="message" class="form-control mb-2" rows="3" maxlength="2000" placeholder="Merhaba, görüştüğümüz konuyla ilgili teklifimiz ektedir."></textarea>
+            <button type="submit" class="btn btn-success">Gönder</button>
         </form>
     </div>
 </div>
 
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
 <hr />
 
 @if (!string.IsNullOrEmpty(Model.StatusMessage))

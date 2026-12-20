@@ -33,7 +33,9 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 // dotnet user-secrets set "SmtpSettings:Password" "<uygulama-şifresi>"
 // veya ortam değişkeni: SmtpSettings__Password
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
-builder.Services.AddTransient<IEmailSender, EmailSender>();
+builder.Services.AddTransient<EmailSender>();
+builder.Services.AddTransient<IEmailSender>(sp => sp.GetRequiredService<EmailSender>());
+builder.Services.AddTransient<ProposalMailer>();
 
 builder.Services.AddRazorPages()
     .AddMvcOptions(options =>

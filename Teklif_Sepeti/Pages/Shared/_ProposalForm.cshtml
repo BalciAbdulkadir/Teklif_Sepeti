@@ -19,7 +19,9 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label asp-for="CustomerName" class="form-label">Müşteri Adı / Unvanı</label>
-                        <input asp-for="CustomerName" class="form-control" placeholder="Örn: ABC İnşaat Ltd. Şti." />
+                        <input asp-for="CustomerName" class="form-control" placeholder="Örn: ABC İnşaat Ltd. Şti." list="customerOptions" autocomplete="off" data-customers-url="@Url.Page("/ProposalList", "Customers")" />
+                        <datalist id="customerOptions"></datalist>
+                        <div class="form-text">Daha önce teklif verdiğin müşteriyi seçersen e-posta ve adres otomatik dolar.</div>
                         <span asp-validation-for="CustomerName" class="text-danger"></span>
                     </div>
                     <div class="col-md-6 mb-3">

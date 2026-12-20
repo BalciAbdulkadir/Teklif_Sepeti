@@ -23,22 +23,73 @@ namespace Teklif_Sepeti.Pages
             _userManager = userManager;
         }
 
+        public const int PageSize = 10;
+
         public IList<Proposal> Proposals { get; set; } = new List<Proposal>();
 
         [TempData]
-        public string StatusMessage { get; set; }
+        public string? StatusMessage { get; set; }
 
-        // SAYFAYI YÜKLER (GET)
+        [BindProperty(SupportsGet = true)]
+        public string? Q { get; set; }
+
+        [BindProperty(SupportsGet = true)]
+        public ProposalStatus? Status { get; set; }
+
+        [BindProperty(SupportsGet = true, Name = "p")]
+        public int PageNumber { get; set; } = 1;
+
+        public int TotalCount { get; set; }
+        public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+
         public async Task OnGetAsync()
         {
-            var user = await _userManager.GetUserAsync(User);
-            if (user != null)
+            var userId = _userManager.GetUserId(User);
+            var query = _context.Proposals.Where(p => p.ApplicationUserId == userId);
+
+            if (!string.IsNullOrWhiteSpace(Q))
             {
-                Proposals = await _context.Proposals
-                                        .Where(p => p.ApplicationUserId == user.Id)
-                                        .OrderByDescending(p => p.IssueDate)
-                                        .ToListAsync();
+                var term = $"%{Q.Trim()}%";
+                query = query.Where(p =>
+                    EF.Functions.Like(p.CustomerName, term) ||
+                    (p.ProposalNumber != null && EF.Functions.Like(p.ProposalNumber, term)) ||
+                    (p.CustomerEmail != null && EF.Functions.Like(p.CustomerEmail, term)));
             }
+
+            if (Status != null)
+            {
+                query = query.Where(p => p.Status == Status);
+            }
+
+            TotalCount = await query.CountAsync();
+            PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
+
+            Proposals = await query
+                .OrderByDescending(p => p.IssueDate)
+                .ThenByDescending(p => p.Id)
+                .Skip((PageNumber - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+        }
+
+        // Teklif formundaki müşteri otomatik tamamlama için daha önce teklif verilen müşteriler
+        public async Task<IActionResult> OnGetCustomersAsync()
+        {
+            var userId = _userManager.GetUserId(User);
+            var customers = await _context.Proposals
+                .Where(p => p.ApplicationUserId == userId)
+                .OrderByDescending(p => p.Id)
+                .Select(p => new { name = p.CustomerName, email = p.CustomerEmail, address = p.CustomerAddress })
+                .Take(500)
+                .ToListAsync();
+
+            var distinct = customers
+                .GroupBy(c => c.name.Trim(), StringComparer.CurrentCultureIgnoreCase)
+                .Select(g => g.First())
+                .OrderBy(c => c.name, StringComparer.Create(new System.Globalization.CultureInfo("tr-TR"), true))
+                .ToList();
+
+            return new JsonResult(distinct);
         }
 
         // "SİL" BUTONU ÇALIŞINCA (POST)
@@ -61,14 +112,7 @@ namespace Teklif_Sepeti.Pages
 
             if (proposal != null)
             {
-                // İlişkili kalemleri (ProductService) de bul
-                var items = await _context.ProductServices
-                                          .Where(item => item.ProposalId == proposal.Id)
-                                          .ToListAsync();
-
-                // Önce kalemleri sil
-                _context.ProductServices.RemoveRange(items);
-                // Sonra teklifin kendisini sil
+                // Kalemler veritabanında cascade ile birlikte silinir
                 _context.Proposals.Remove(proposal);
 
                 await _context.SaveChangesAsync();
@@ -80,7 +124,7 @@ namespace Teklif_Sepeti.Pages
             }
 
             // Sayfayı yeniden yükle
-            return RedirectToPage();
+            return RedirectToPage(new { q = Q, status = Status, p = PageNumber });
         }
     }
 }

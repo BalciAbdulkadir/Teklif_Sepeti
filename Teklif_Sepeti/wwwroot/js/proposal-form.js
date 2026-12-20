@@ -105,6 +105,32 @@
         discountTypeSelect.addEventListener('change', updateTotals);
         discountValueInput.addEventListener('input', updateTotals);
 
+        // Önceki müşterilerden otomatik tamamlama
+        const customerInput = document.querySelector('[data-customers-url]');
+        if (customerInput && window.fetch) {
+            const list = document.getElementById('customerOptions');
+            const emailInput = document.querySelector('input[name="Proposal.CustomerEmail"]');
+            const addressInput = document.querySelector('textarea[name="Proposal.CustomerAddress"]');
+            let customers = [];
+            fetch(customerInput.dataset.customersUrl, { credentials: 'same-origin' })
+                .then(r => r.ok ? r.json() : [])
+                .then(data => {
+                    customers = data;
+                    data.forEach(c => {
+                        const option = document.createElement('option');
+                        option.value = c.name;
+                        list.appendChild(option);
+                    });
+                })
+                .catch(() => { });
+            customerInput.addEventListener('change', function () {
+                const match = customers.find(c => c.name.toLocaleLowerCase('tr-TR') === customerInput.value.trim().toLocaleLowerCase('tr-TR'));
+                if (!match) return;
+                if (emailInput && !emailInput.value && match.email) emailInput.value = match.email;
+                if (addressInput && !addressInput.value && match.address) addressInput.value = match.address;
+            });
+        }
+
         if (tableBody.querySelectorAll('tr').length === 0) addRow();
         updateTotals();
     });

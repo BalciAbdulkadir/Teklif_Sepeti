@@ -12,6 +12,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Teklif_Sepeti.Data;
 using Teklif_Sepeti.Models;
+using Teklif_Sepeti.Services;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Teklif_Sepeti.Tests;
 
@@ -23,6 +26,8 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
     public const string UserA = "user-a";
     public const string UserB = "user-b";
+
+    public FakeEmailSender Emails { get; } = new();
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
@@ -39,6 +44,10 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.RemoveAll<ApplicationDbContext>();
             services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(_connection));
+
+            services.RemoveAll<EmailSender>();
+            services.AddSingleton(Emails);
+            services.AddTransient<EmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
 
             services.AddAuthentication(o =>
             {
@@ -126,5 +135,28 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme)));
+    }
+}
+
+/// <summary>E-postaları göndermek yerine bellekte tutar.</summary>
+public class FakeEmailSender : EmailSender
+{
+    public FakeEmailSender()
+        : base(Options.Create(new SmtpSettings()), NullLogger<EmailSender>.Instance, new FakeHostEnvironment()) { }
+
+    public List<(string To, string Subject, string Body, EmailAttachment? Attachment)> Sent { get; } = new();
+
+    public override Task SendEmailAsync(string email, string subject, string htmlMessage, EmailAttachment? attachment)
+    {
+        lock (Sent) Sent.Add((email, subject, htmlMessage, attachment));
+        return Task.CompletedTask;
+    }
+
+    private class FakeHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Testing";
+        public string ApplicationName { get; set; } = "Tests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
     }
 }
