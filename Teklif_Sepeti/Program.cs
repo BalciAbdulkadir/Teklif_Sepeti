@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
 using Teklif_Sepeti.Data;
+using Teklif_Sepeti.Infrastructure;
 using Teklif_Sepeti.Models;
 using Teklif_Sepeti.Services;
 
@@ -34,7 +35,12 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages()
+    .AddMvcOptions(options =>
+    {
+        // tr-TR kültüründe ondalık sayılar (12.50 / 12,50) doğru okunsun
+        options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
+    });
 QuestPDF.Settings.License = LicenseType.Community;
 
 var app = builder.Build();
